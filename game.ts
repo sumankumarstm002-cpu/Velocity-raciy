@@ -7,6 +7,13 @@ import './style.css';
 const $=i=>document.getElementById(i);
 function fail(e){$('ov').style.display='flex';$('msg').textContent='The game could not load: '+e+'. Check your connection and reload.'}
 try{
+const pick=(k,n)=>(Number(localStorage.getItem(k))||0)%n;
+// name, sky top, horizon, ground, sun, ambient, bend3, bend5, hill, city, night
+const MAPS=[['Alpine','#2f6fc4','#cfe4f5',[.2,.38,.18],1.1,.55,.22,.09,1,0,0],['Dubai','#3b86d6','#f3ddb5',[.76,.62,.4],1.3,.55,.16,.05,.15,1,0],['Tokyo night','#03040f','#3a1d55',[.07,.07,.1],.25,.35,.2,.12,.2,1,1],['Coast','#1f78d0','#bfe9f2',[.72,.66,.45],1.2,.6,.12,.07,.6,0,0]];
+// name, acceleration, top speed, grip, nitro, width, height
+const CARS=[['Falcon GT',19,70,7,28,1,1],['Vortex X',23,76,6,34,1.06,.88],['Titan R',17,66,10,24,1.1,1.14]];
+const PAINTS=['#e8431f','#1565ff','#ffc400','#10b765','#d9dee6','#7b2cff'];
+const mi=pick('map',4),ci=pick('car',3),pi=pick('paint',6),M=MAPS[mi],C=CARS[ci];
 const V=B.Vector3,eng=new B.Engine($('cv'),true),sc=new B.Scene(eng);
 sc.fogMode=B.Scene.FOGMODE_LINEAR;sc.fogStart=180;sc.fogEnd=750;sc.fogColor=B.Color3.FromHexString(M[2]);
 function tex(w,h,draw){const t=new B.DynamicTexture('t',{width:w,height:h},sc,true);draw(t.getContext());t.update();return t}
@@ -21,13 +28,6 @@ const hl=new B.HemisphericLight('h',new V(0,1,0),sc);hl.intensity=M[5];
 const sun=new B.DirectionalLight('d',new V(-.5,-1,.3),sc);sun.intensity=M[4];
 function mat(hex,spec=0,glow){const m=new B.StandardMaterial('m',sc);m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor=new B.Color3(spec,spec,spec);m.backFaceCulling=false;m.twoSidedLighting=true;if(glow)m.emissiveColor=m.diffuseColor;return m}
 function mesh(pos,idx,m,cols){const o=new B.Mesh('g',sc),d=new B.VertexData(),n=[];d.positions=pos;d.indices=idx;B.VertexData.ComputeNormals(pos,idx,n);d.normals=n;if(cols)d.colors=cols;d.applyToMesh(o);o.material=m;return o}
-const pick=(k,n)=>(Number(localStorage.getItem(k))||0)%n;
-// name, sky top, horizon, ground, sun, ambient, bend3, bend5, hill, city, night
-const MAPS=[['Alpine','#2f6fc4','#cfe4f5',[.2,.38,.18],1.1,.55,.22,.09,1,0,0],['Dubai','#3b86d6','#f3ddb5',[.76,.62,.4],1.3,.55,.16,.05,.15,1,0],['Tokyo night','#03040f','#3a1d55',[.07,.07,.1],.25,.35,.2,.12,.2,1,1],['Coast','#1f78d0','#bfe9f2',[.72,.66,.45],1.2,.6,.12,.07,.6,0,0]];
-// name, acceleration, top speed, grip, nitro, width, height
-const CARS=[['Falcon GT',19,70,7,28,1,1],['Vortex X',23,76,6,34,1.06,.88],['Titan R',17,66,10,24,1.1,1.14]];
-const PAINTS=['#e8431f','#1565ff','#ffc400','#10b765','#d9dee6','#7b2cff'];
-const mi=pick('map',4),ci=pick('car',3),pi=pick('paint',6),M=MAPS[mi],C=CARS[ci];
 const N=600,HW=8,T=[];
 for(let i=0;i<N;i++){const a=i/N*Math.PI*2,r=270*(1+M[6]*Math.sin(3*a)+M[7]*Math.sin(5*a));T.push({x:r*Math.cos(a),z:r*Math.sin(a),y:16+M[8]*(11*Math.sin(a)+5*Math.sin(2*a))})}
 T.forEach((s,i)=>{const n=T[(i+1)%N],p=T[(i+N-1)%N],dx=n.x-p.x,dz=n.z-p.z,l=Math.hypot(dx,dz);s.tx=dx/l;s.tz=dz/l;s.nx=s.tz;s.nz=-s.tx});
