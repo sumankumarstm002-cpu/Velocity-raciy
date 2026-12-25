@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Velocity Racing</title></head><body>
+<canvas id="cv"></canvas>
+<div id="hud"></div><div id="spd"></div><div id="nb"><div id="nf"></div></div>
+<button class="s" id="cam" style="right:12px">Camera</button><button class="s" id="pau" style="right:110px">Pause</button><button class="s" id="res" style="right:196px">Restart</button><button class="s" id="q" style="right:296px">Quality: high</button>
+<button class="c" data-k="L" style="left:3vmin">◀</button><button class="c" data-k="R" style="left:23vmin">▶</button>
+<button class="c" data-k="G" style="right:3vmin">Gas</button><button class="c" data-k="B" style="right:23vmin">Brake</button><button class="c" data-k="N" style="right:3vmin;bottom:23vmin">Nitro</button>
+<div id="ov"><h1>Velocity Racing</h1><div id="msg">Loading…</div><button id="go" hidden>Start driving</button></div>
+<script type="module" src="/src/game.ts"></script>
+</body></html>

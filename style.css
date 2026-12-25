@@ -1,0 +1,12 @@
+:root{color-scheme:dark;--p:#0c1c2ecc;--t:#eef6ff;--a:#ffd12e;--l:#6fd8ff}
+html,body{margin:0;height:100%;overflow:hidden;background:#07121f;color:var(--t);font:italic 600 18px 'Saira Condensed',sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+button{position:absolute;font:inherit;color:var(--t);background:var(--p);border:2px solid #9cc8ee66;border-radius:14px;touch-action:none}
+button.on{background:var(--a);color:#07121f}
+.c{width:17vmin;height:17vmin;bottom:calc(3vmin + env(safe-area-inset-bottom,0px));font-size:4.5vmin}
+.s{top:calc(8px + env(safe-area-inset-top,0px));padding:6px 14px}
+#hud{position:absolute;left:12px;top:calc(8px + env(safe-area-inset-top,0px));background:var(--p);padding:6px 14px;border-radius:10px}
+#spd{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);font-size:11vmin;font-weight:800;text-shadow:0 2px 8px #000}
+#nb{position:absolute;left:38%;width:24%;bottom:12px;height:10px;background:var(--p)}#nf{height:100%;background:var(--l)}
+#ov{position:absolute;inset:0;background:var(--p);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
+#ov h1{font-size:12vmin;margin:0;font-weight:800}#ov button{position:static;padding:10px 40px;background:var(--a);color:#07121f}
