@@ -1,5 +1,6 @@
 // @ts-nocheck  (typing this file is the next milestone)
 import * as B from 'babylonjs';
+import 'babylonjs-loaders';
 import { createInput } from './input';
 import { createAudio } from './audio';
 import './style.css';
@@ -11,8 +12,11 @@ sc.fogMode=B.Scene.FOGMODE_LINEAR;sc.fogStart=180;sc.fogEnd=750;sc.fogColor=B.Co
 function tex(w,h,draw){const t=new B.DynamicTexture('t',{width:w,height:h},sc,true);draw(t.getContext());t.update();return t}
 const sky=B.MeshBuilder.CreateSphere('sky',{diameter:1000,sideOrientation:B.Mesh.BACKSIDE},sc),sm=new B.StandardMaterial('sm',sc);
 sm.disableLighting=true;sm.emissiveTexture=tex(64,512,g=>{const q=g.createLinearGradient(0,0,0,512);q.addColorStop(.15,M[1]);q.addColorStop(.5,M[2]);q.addColorStop(1,M[2]);g.fillStyle=q;g.fillRect(0,0,64,512);g.fillStyle='#fff';if(M[10])for(let i=0;i<60;i++)g.fillRect(Math.random()*64,Math.random()*200,.6,1.5)});
+sm.emissiveTexture.update(false);
 sky.material=sm;sky.infiniteDistance=true;sky.applyFog=false;
 const probe=new B.ReflectionProbe('p',128,sc);probe.renderList.push(sky);probe.refreshRate=B.RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
+const skyUrl=Object.values(import.meta.glob('../sky.{jpg,jpeg,png,webp}',{eager:true,query:'?url',import:'default'}))[0];
+if(skyUrl&&!M[10]){const photo=new B.Texture(skyUrl,sc,false,false,B.Texture.TRILINEAR_SAMPLINGMODE,()=>{sm.emissiveTexture=photo;probe.refreshRate=B.RenderTargetTexture.REFRESHRATE_RENDER_ONCE})}
 const hl=new B.HemisphericLight('h',new V(0,1,0),sc);hl.intensity=M[5];
 const sun=new B.DirectionalLight('d',new V(-.5,-1,.3),sc);sun.intensity=M[4];
 function mat(hex,spec=0,glow){const m=new B.StandardMaterial('m',sc);m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor=new B.Color3(spec,spec,spec);m.backFaceCulling=false;m.twoSidedLighting=true;if(glow)m.emissiveColor=m.diffuseColor;return m}
@@ -31,6 +35,8 @@ const bridge=i=>i>100&&i<150,tunnel=i=>i>330&&i<385;
 function strip(a,ya,b,yb,m,f=0,t=N,dash=0){const p=[],x=[],uv=[];for(let i=f;i<t;i++){if(dash&&i%6>2)continue;const k=p.length/3;for(const s of[T[i%N],T[(i+1)%N]])p.push(s.x+s.nx*a,s.y+ya,s.z+s.nz*a,s.x+s.nx*b,s.y+yb,s.z+s.nz*b);x.push(k,k+1,k+2,k+1,k+3,k+2);uv.push(0,i/6,1,i/6,0,(i+1)/6,1,(i+1)/6)}const o=mesh(p,x,m);o.setVerticesData('uv',uv);return o}
 const asphalt=mat('#383d45',.15),white=mat('#e9edf2'),steel=mat(M[10]?'#ff2fa8':'#aab6c2',.6,M[10]),stone=mat('#77736c');
 asphalt.diffuseColor=new B.Color3(1,1,1);asphalt.diffuseTexture=tex(256,256,g=>{g.fillStyle=M[10]?'#2a2d38':'#43474e';g.fillRect(0,0,256,256);for(let i=0;i<5000;i++){const v=40+Math.random()*60;g.fillStyle=`rgb(${v},${v},${v+5})`;g.fillRect(Math.random()*256,Math.random()*256,2,2)}g.fillStyle='#0004';g.fillRect(55,0,35,256);g.fillRect(166,0,35,256)});
+const roadUrl=Object.values(import.meta.glob('../road.{jpg,jpeg,png,webp}',{eager:true,query:'?url',import:'default'}))[0];
+if(roadUrl){const t=new B.Texture(roadUrl,sc);t.uScale=4;t.vScale=4;t.anisotropicFilteringLevel=8;asphalt.diffuseTexture=t}
 const road=strip(-HW,0,HW,0,asphalt);road.receiveShadows=true;
 for(const e of[-1,1])for(let i=0;i<N;i+=4)strip(e*7.6,.04,e*8,.04,i%8?white:mat('#d8232a'),i,i+4);strip(-.15,.03,.15,.03,white,0,N,1);
 for(const s of[-1,1]){strip(s*7.3,.03,s*7.6,.03,white);strip(s*HW,.6,s*HW,1.1,steel);strip(s*HW,0,s*HW,-3,stone)}
@@ -71,6 +77,76 @@ const fx2=new B.DefaultRenderingPipeline('fx',true,sc,[cam]);fx2.fxaaEnabled=tru
 fx2.imageProcessing.contrast=1.2;fx2.imageProcessing.vignetteEnabled=true;fx2.imageProcessing.vignetteWeight=2;
 const dot=tex(32,32,g=>{const q=g.createRadialGradient(16,16,0,16,16,16);q.addColorStop(0,'#fff');q.addColorStop(1,'#fff0');g.fillStyle=q;g.fillRect(0,0,32,32)});dot.hasAlpha=true;
 const smoke=new B.ParticleSystem('s',200,sc),tailPos=new V(0,.3,0);smoke.particleTexture=dot;smoke.emitter=tailPos;smoke.minSize=.5;smoke.maxSize=1.8;smoke.minLifeTime=.2;smoke.maxLifeTime=.6;smoke.color1=new B.Color4(.8,.8,.85,.4);smoke.color2=new B.Color4(.6,.6,.65,.3);smoke.minEmitBox=new V(-1,0,-.3);smoke.maxEmitBox=new V(1,0,.3);smoke.emitRate=0;smoke.blendMode=B.ParticleSystem.BLENDMODE_STANDARD;smoke.start();
+const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;flex-wrap:wrap;justify-content:center';
+for(const[key,list,label]of[['map',MAPS,'Map: '+M[0]],['car',CARS,'Car: '+C[0]],['paint',PAINTS,'Paint '+(pi+1)]]){const b=document.createElement('button');b.textContent=label+' ▸';if(key==='paint')b.style.background=PAINTS[pi];b.onclick=()=>{localStorage.setItem(key,String((pick(key,list.length)+1)%list.length));location.reload()};row.appendChild(b)}
+$('ov').insertBefore(row,$('go'));
+const glb=Object.values(import.meta.glob('../*.glb',{eager:true,query:'?url',import:'default'}))[0];
+const note=document.createElement('small');note.textContent=glb?'Loading car model…':'No GLB found, using built-in car';$('ov').appendChild(note);
+if(glb){const builtIn=car.getChildMeshes();B.SceneLoader.ImportMeshAsync('','',glb,sc).then(res=>{
+sc.environmentTexture=probe.cubeTexture;
+const fit=new B.TransformNode('fit',sc),turn=new B.TransformNode('turn',sc);res.meshes[0].parent=fit;
+const{min,max}=fit.getHierarchyBoundingVectors(true),dx=max.x-min.x,dz=max.z-min.z,k=4.6/Math.max(dx,dz);
+fit.position.set(-(min.x+max.x)/2,-min.y,-(min.z+max.z)/2);fit.parent=turn;turn.parent=body;turn.scaling.setAll(k);
+turn.rotation.y=(dx>dz?Math.PI/2:0)+(pick('flip',2)?Math.PI:0);
+builtIn.forEach(o=>o.setEnabled(false));res.meshes.forEach(o=>shadow.addShadowCaster(o,false));
+note.textContent='Car Concept © 2024 Darmstadt Graphics Group GmbH, model by Eric Chadwick, CC BY 4.0 (resized)';
+}).catch(e=>{note.textContent='Car model failed to load: '+e.message});
+const f=document.createElement('button');f.textContent='Turn car around';f.onclick=()=>{localStorage.setItem('flip',String((pick('flip',2)+1)%2));location.reload()};row.appendChild(f)}
+let x,z,h,vx,vz,idx,nitro,lap,time,best=Number(localStorage.getItem('best'+mi))||0,half,paused=true,mode=0,drift=false,snap=true;
+function reset(){const s=T[4];x=s.x;z=s.z;h=Math.atan2(s.tx,s.tz);vx=vz=0;idx=4;nitro=1;lap=1;time=0;half=false;snap=true}
+reset();
+function pause(v,t){paused=v;$('ov').style.display=v?'flex':'none';if(v){$('msg').textContent=t;$('go').textContent='Resume';audio.mute()}}
+$('go').hidden=false;$('msg').textContent='Hold Brake while steering at speed to drift. Turn your phone sideways.';
+$('go').onclick=()=>{audio.start();pause(false)};
+$('pau').onclick=()=>pause(true,'Paused');
+$('res').onclick=()=>{reset();pause(false)};
+$('cam').onclick=()=>{mode=(mode+1)%3;snap=true};
+let low=false;function quality(v){low=v;fx2.bloomEnabled=!low;shadow.getShadowMap().refreshRate=low?0:1;eng.setHardwareScalingLevel(low?1.4:Math.max(1,1/(devicePixelRatio||1)));$('q').textContent='Quality: '+(low?'low':'high');pine.visibility=1;sc.fogEnd=low?500:750;cam.maxZ=low?520:1600}
+$('q').onclick=()=>quality(!low);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused)pause(true,'Paused')});
+let slow=0,roll=0;
+function step(dt){
+const on=k=>K[k]||P[k],st=(on('R')?1:0)-(on('L')?1:0);
+let fx=Math.sin(h),fz=Math.cos(h),f=vx*fx+vz*fz,l=vx*fz-vz*fx;
+drift=on('B')&&st!==0&&f>18;
+const boost=on('N')&&nitro>0;
+if(on('G'))f+=(f<C[2]*.8?C[1]*(1-f/C[2]):0)*dt;
+if(boost){f+=(f<C[2]+10?C[4]:0)*dt;nitro-=.3*dt}else nitro+=(drift?.22:.05)*dt;
+nitro=Math.max(0,Math.min(1,nitro));
+if(on('B'))f-=(drift?9:f>0?38:12)*dt;
+f=Math.max(-12,f*(1-.08*dt));if(!on('G')&&!on('B')&&!boost)f*=1-.35*dt;
+h+=st*(drift?1.9:1.35)*Math.max(-1,Math.min(1,f/14))*(1-Math.min(.45,Math.abs(f)/160))*dt;
+vx=fx*f+fz*l;vz=fz*f-fx*l;fx=Math.sin(h);fz=Math.cos(h);
+f=vx*fx+vz*fz;l=(vx*fz-vz*fx)*Math.exp(-(drift?1.6:C[3])*dt);
+vx=fx*f+fz*l;vz=fz*f-fx*l;x+=vx*dt;z+=vz*dt;
+let d=1e9,j=idx;for(let o=-12;o<=12;o++){const i=(idx+o+N)%N,q=(T[i].x-x)**2+(T[i].z-z)**2;if(q<d){d=q;j=i}}
+if(j>N*.45&&j<N*.55)half=true;
+if(half&&idx>N*.9&&j<N*.1){if(!best||time<best){best=time;localStorage.setItem('best'+mi,String(best))}lap++;time=0;half=false}
+idx=j;time+=dt;
+const s=T[j];let lat=(x-s.x)*s.nx+(z-s.z)*s.nz;
+if(Math.abs(lat)>6.8){const over=lat-Math.sign(lat)*6.8;x-=s.nx*over;z-=s.nz*over;const vn=vx*s.nx+vz*s.nz;if(vn*lat>0){vx-=s.nx*vn*1.3;vz-=s.nz*vn*1.3;vx*=.96;vz*=.96}}
+const along=(x-s.x)*s.tx+(z-s.z)*s.tz,n=T[(j+(along>0?1:N-1))%N],u=Math.min(1,Math.abs(along)/Math.hypot(n.x-s.x,n.z-s.z)),y=s.y+(n.y-s.y)*u;
+const slope=(T[(j+2)%N].y-T[(j+N-2)%N].y)/Math.hypot(T[(j+2)%N].x-T[(j+N-2)%N].x,T[(j+2)%N].z-T[(j+N-2)%N].z);
+car.position.set(x,y,z);car.rotation.set(-Math.atan(slope*(fx*s.tx+fz*s.tz)),h,0);
+roll+=(-st*Math.min(1,Math.abs(f)/40)*.07-roll)*Math.min(1,8*dt);body.rotation.z=roll;body.rotation.x=on('B')&&f>2?.025:on('G')?-.015:0;
+for(const w of wheels){w.sp.rotation.x+=f/.38*dt;if(w.front)w.h.rotation.y=st*.38}
+fl.forEach(q=>{q.setEnabled(boost);q.scaling.y=.7+Math.random()*.6});tail.emissiveColor.r=on('B')?1:.35;
+const[back,up,look]=[[8,3,5],[14,5.5,7],[-1.5,1.05,20]][mode],want=new V(x-fx*back,y+up,z-fz*back);
+if(mode===2||snap)cam.position.copyFrom(want);else V.LerpToRef(cam.position,want,1-Math.exp(-9*dt),cam.position);
+snap=false;
+if(boost){cam.position.x+=(Math.random()-.5)*.09;cam.position.y+=(Math.random()-.5)*.09}
+cam.setTarget(new V(x+fx*look,y+1,z+fz*look));
+cam.fov+=((boost?1.15:.85+Math.abs(f)/500)-cam.fov)*Math.min(1,5*dt);
+sun.position.set(x+15,y+30,z-9);tailPos.set(x-fx*2,y+.3,z-fz*2);smoke.emitRate=drift?150:0;
+const kmh=Math.round(Math.abs(f)*3.6);$('spd').textContent=kmh+' km/h';$('nf').style.width=nitro*100+'%';
+audio.engine(Math.abs(f),boost);
+}
+const fmt=t=>Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0');
+step(.001);
+eng.runRenderLoop(()=>{const dt=Math.min(.05,eng.getDeltaTime()/1000);if(!paused){step(dt);slow=eng.getFps()<30?slow+dt:0;if(slow>4&&!low)quality(true)}sc.render();$('hud').textContent='Lap '+lap+'   '+fmt(time)+'   Best '+(best?fmt(best):'none')+'   '+Math.round(eng.getFps())+' FPS'});
+addEventListener('resize',()=>eng.resize());
+}catch(e){fail(e.message)}
+lor2=new B.Color4(.6,.6,.65,.3);smoke.minEmitBox=new V(-1,0,-.3);smoke.maxEmitBox=new V(1,0,.3);smoke.emitRate=0;smoke.blendMode=B.ParticleSystem.BLENDMODE_STANDARD;smoke.start();
 const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;flex-wrap:wrap;justify-content:center';
 for(const[key,list,label]of[['map',MAPS,'Map: '+M[0]],['car',CARS,'Car: '+C[0]],['paint',PAINTS,'Paint '+(pi+1)]]){const b=document.createElement('button');b.textContent=label+' ▸';if(key==='paint')b.style.background=PAINTS[pi];b.onclick=()=>{localStorage.setItem(key,String((pick(key,list.length)+1)%list.length));location.reload()};row.appendChild(b)}
 $('ov').insertBefore(row,$('go'));
